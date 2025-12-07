@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>战略管理学习仪表板 - 网页版</title>
+    <!-- Tailwind CSS CDN for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- React and ReactDOM CDNs (Using React 18 for modern API) -->
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <!-- Babel CDN for transforming JSX directly in the browser -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <style>
+        /* Define custom styles */
+        .clip-path-arrow-top {
+            clip-path: polygon(0% 0%, 75% 0%, 100% 50%, 75% 100%, 0% 100%);
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fadeIn {
+            animation: fadeIn 0.5s ease-out;
+        }
+        html {
+            scroll-behavior: smooth;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        // 1. 显式获取 React Hooks
+        const { useState } = React;
+
+        // 2. 手动定义图标组件 (替代外部 Lucide 库以避免兼容性错误)
+        // 这是一个通用的 SVG 包装器
+        const Icon = ({ children, size = 24, className = "", ...props }) => (
+            <svg 
+                xmlns="http://www.w3.org/2000/svg" 
+                width={size} 
+                height={size} 
+                viewBox="0 0 24 24" 
+                fill="none" 
+                stroke="currentColor" 
+                strokeWidth="2" 
+                strokeLinecap="round" 
+                strokeLinejoin="round" 
+                className={className} 
+                {...props}
+            >
+                {children}
+            </svg>
+        );
+
+        // 定义所有用到的图标
+        const Book = (props) => <Icon {...props}><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" /><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" /></Icon>;
+        const Target = (props) => <Icon {...props}><circle cx="12" cy="12" r="10" /><circle cx="12" cy="12" r="6" /><circle cx="12" cy="12" r="2" /></Icon>;
+        const TrendingUp = (props) => <Icon {...props}><polyline points="23 6 13.5 15.5 8.5 10.5 1 18" /><polyline points="17 6 23 6 23 12" /></Icon>;
+        const Shield = (props) => <Icon {...props}><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" /></Icon>;
+        const Activity = (props) => <Icon {...props}><polyline points="22 12 18 12 15 21 9 3 6 12 2 12" /></Icon>;
+        const Layers = (props) => <Icon {...props}><polygon points="12 2 2 7 12 12 22 7 12 2" /><polyline points="2 17 12 22 22 17" /><polyline points="2 12 12 17 22 12" /></Icon>;
+        const ArrowRight = (props) => <Icon {...props}><line x1="5" y1="12" x2="19" y2="12" /><polyline points="12 5 19 12 12 19" /></Icon>;
+        const CheckCircle = (props) => <Icon {...props}><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" /><polyline points="22 4 12 14.01 9 11.01" /></Icon>;
+        const XCircle = (props) => <Icon {...props}><circle cx="12" cy="12" r="10" /><line x1="15" y1="9" x2="9" y2="15" /><line x1="9" y1="9" x2="15" y2="15" /></Icon>;
+        const Search = (props) => <Icon {...props}><circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></Icon>;
+        const Briefcase = (props) => <Icon {...props}><rect x="2" y="7" width="20" height="14" rx="2" ry="2" /><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" /></Icon>;
+        const DollarSign = (props) => <Icon {...props}><line x1="12" y1="1" x2="12" y2="23" /><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" /></Icon>;
+        const Star = (props) => <Icon {...props}><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" /></Icon>;
+        const AlertTriangle = (props) => <Icon {...props}><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" /><line x1="12" y1="9" x2="12" y2="13" /><line x1="12" y1="17" x2="12.01" y2="17" /></Icon>;
+        const Menu = (props) => <Icon {...props}><line x1="3" y1="12" x2="21" y2="12" /><line x1="3" y1="6" x2="21" y2="6" /><line x1="3" y1="18" x2="21" y2="18" /></Icon>;
+        const X = (props) => <Icon {...props}><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></Icon>;
+        const Zap = (props) => <Icon {...props}><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" /></Icon>;
+        const Link = (props) => <Icon {...props}><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" /><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" /></Icon>;
+        const List = (props) => <Icon {...props}><line x1="8" y1="6" x2="21" y2="6" /><line x1="8" y1="12" x2="21" y2="12" /><line x1="8" y1="18" x2="21" y2="18" /><line x1="3" y1="6" x2="3.01" y2="6" /><line x1="3" y1="12" x2="3.01" y2="12" /><line x1="3" y1="18" x2="3.01" y2="18" /></Icon>;
+
+
+        // --- 应用程序组件 (Components) ---
+
+        // 1. Navigation Sidebar
+        const Sidebar = ({ activeTab, setActiveTab, isOpen, setIsOpen }) => {
+          const menuItems = [
+            { id: 'overview', label: 'Overview (全貌)', icon: <Book size={20} /> },
+            { id: 'generic_strategies', label: 'Generic Strategies (通用战略)', icon: <Target size={20} /> },
+            { id: 'rbv', label: 'Resource-Based View (资源基础观)', icon: <Layers size={20} /> },
+            { id: 'vrin', label: 'VRIN Framework (VRIN模型)', icon: <Shield size={20} /> },
+            { id: 'value_chain', label: 'Value Chain (价值链)', icon: <Activity size={20} /> },
+          ];
+
+          return (
+            <div className={`fixed inset-y-0 left-0 z-50 w-64 bg-slate-900 text-white transform transition-transform duration-300 ease-in-out ${isOpen ? 'translate-x-0' : '-translate-x-full'} md:relative md:translate-x-0`}>
+              <div className="p-6 border-b border-slate-700 flex justify-between items-center">
+                <h1 className="text-xl font-bold text-blue-400">Strategy Master</h1>
+                <button onClick={() => setIsOpen(false)} className="md:hidden text-gray-400 hover:text-white">
+                  <X size={24} />
+                </button>
+              </div>
+              <nav className="mt-6">
+                {menuItems.map((item) => (
+                  <button
+                    key={item.id}
+                    onClick={() => { setActiveTab(item.id); setIsOpen(false); }}
+                    className={`w-full flex items-center p-4 hover:bg-slate-800 transition-colors ${activeTab === item.id ? 'bg-blue-600 border-r-4 border-blue-300' : ''}`}
+                  >
+                    <span className="mr-3">{item.icon}</span>
+                    <span className="text-sm font-medium">{item.label}</span>
+                  </button>
+                ))}
+              </nav>
+            </div>
+          );
+        };
+
+        // 2. Overview Component
+        const Overview = ({ setActiveTab }) => {
+          return (
+            <div className="p-8 max-w-5xl mx-auto">
+              <h2 className="text-3xl font-bold text-slate-800 mb-6">Strategic Management Framework (战略管理框架)</h2>
+              <p className="text-lg text-slate-600 mb-8">
+                Based on your uploaded materials, strategy connects the internal environment with the external environment.
+                (基于上传的课件，战略是连接企业内部环境与外部环境的桥梁。)
+              </p>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-center">
+                {/* External */}
+                <div className="p-6 bg-gray-100 rounded-xl border border-gray-300 opacity-70">
+                  <h3 className="font-bold text-gray-700 mb-2">External Environment</h3>
+                  <p className="text-sm text-gray-500">Industry Analysis, Five Forces (Not focus of these slides)</p>
+                </div>
+
+                {/* Strategy */}
+                <div className="relative p-6 bg-blue-50 rounded-xl border-2 border-blue-500 shadow-lg transform scale-105">
+                  <div className="absolute -top-3 left-1/2 transform -translate-x-1/2 bg-blue-600 text-white px-4 py-1 rounded-full text-sm font-bold">
+                    STRATEGY (战略)
+                  </div>
+                  <div className="mt-4 space-y-4">
+                    <button onClick={() => setActiveTab('generic_strategies')} className="block w-full p-3 bg-white rounded shadow hover:shadow-md transition text-blue-700 font-semibold border border-blue-100">
+                      Generic Business Strategies<br/>(通用竞争战略)
+                    </button>
+                  </div>
+                </div>
+
+                {/* Internal */}
+                <div className="p-6 bg-green-50 rounded-xl border-2 border-green-500 shadow-md">
+                  <h3 className="font-bold text-green-800 mb-4">Internal Environment (内部环境)</h3>
+                  <div className="space-y-3">
+                    <button onClick={() => setActiveTab('rbv')} className="block w-full p-2 bg-white rounded border border-green-200 text-green-700 text-sm hover:bg-green-100">
+                      Resources & Capabilities (资源与能力)
+                    </button>
+                    <button onClick={() => setActiveTab('vrin')} className="block w-full p-2 bg-white rounded border border-green-200 text-green-700 text-sm hover:bg-green-100">
+                      VRIN Framework (核心竞争力)
+                    </button>
+                     <button onClick={() => setActiveTab('value_chain')} className="block w-full p-2 bg-white rounded border border-green-200 text-green-700 text-sm hover:bg-green-100">
+                      Value Chain (价值链)
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          );
+        };
+
+        // 3. Generic Strategies Matrix (Porter's)
+        const GenericStrategies = () => {
+          const [hovered, setHovered] = useState(null);
+
+          const strategies = [
+            {
+              id: 'cost',
+              title: 'Cost Leadership (成本领先)',
+              scope: 'Industry-wide / 广义市场',
+              desc: 'Standardized products, lowest competitive price.',
+              core: ['Economies of Scale (规模经济)', 'Efficient Logistics (高效物流)'],
+              example: 'Walmart',
+              icon: <DollarSign className="text-green-600" size={32} />
+            },
+            {
+              id: 'diff',
+              title: 'Differentiation (差异化)',
+              scope: 'Industry-wide / 广义市场',
+              desc: 'Unique features, premium price, brand loyalty.',
+              core: ['Product R&D (产品研发)', 'Strong Brand (强势品牌)'],
+              example: 'Apple / Rolex',
+              icon: <Star className="text-purple-600" size={32} />
+            },
+            {
+              id: 'focus_cost',
+              title: 'Cost Focus (集中成本)',
+              scope: 'Particular Segment / 细分市场',
+              desc: 'Low cost but only for a specific niche market.',
+              core: ['Niche Market Knowledge', 'Targeted Low Cost Service'],
+              example: 'Budget Regional Airlines',
+              icon: <Search className="text-orange-600" size={32} />
+            },
+            {
+              id: 'focus_diff',
+              title: 'Differentiation Focus (集中差异化)',
+              scope: 'Particular Segment / 细分市场',
+              desc: 'Unique features for a specific niche market.',
+              core: ['Deep Customer Knowledge', 'Specialized Service'],
+              example: 'Ferrari (Niche Luxury)',
+              icon: <Target className="text-red-600" size={32} />
+            }
+          ];
+
+          const getDetails = (strategy) => {
+              return (
+                  <div className="mt-4 text-sm text-left space-y-2 animate-fadeIn">
+                      <p><strong>市场范围 (Scope):</strong> <span className="font-semibold">{strategy.scope}</span></p>
+                      <p><strong>目标 (Goal):</strong> {strategy.desc}</p>
+                      <p><strong>关键活动 (Key Activities):</strong> {strategy.core.join(', ')}</p>
+                      <p><strong>案例 (Example):</strong> {strategy.example}</p>
+                  </div>
+              );
+          };
+
+          return (
+            <div className="p-6 md:p-10 max-w-6xl mx-auto">
+              <h2 className="text-2xl font-bold mb-2">Generic Business Strategies (通用竞争战略)</h2>
+              <p className="text-gray-600 mb-8">
+                竞争优势的来源取决于**成本**或**差异化**，以及**目标市场范围** (广义 vs 细分)。
+              </p>
+              
+              {/* The Matrix Container */}
+              <div className="relative bg-white rounded-xl shadow-xl overflow-hidden border border-gray-200" style={{ minHeight: '600px' }}>
+                
+                {/* Axis Labels */}
+                <div className="absolute top-4 left-1/2 transform -translate-x-1/2 text-sm font-bold text-gray-500 bg-white px-2 z-10">
+                    LOW COST (低成本) <span className="mx-4 text-gray-300">|</span> DIFFERENTIATION (差异化)
+                </div>
+                <div className="absolute left-4 top-1/2 transform -translate-y-1/2 -rotate-90 text-sm font-bold text-gray-500 bg-white px-2 z-10 origin-center whitespace-nowrap">
+                  INDUSTRY-WIDE (广义市场) <span className="mx-4 text-gray-300">|</span> PARTICULAR SEGMENT (细分市场)
+                </div>
+
+                {/* Grid */}
+                <div className="grid grid-cols-2 grid-rows-2 h-full w-full p-12 gap-4 bg-gray-50">
+                  
+                  {/* Cost Leadership (Top Left) */}
+                  <div 
+                    className={`p-6 bg-green-50 border-2 border-green-200 rounded-xl hover:shadow-lg transition cursor-pointer flex flex-col items-center justify-center text-center ${hovered === 'cost' ? 'scale-105 z-20 shadow-2xl' : ''}`}
+                    onMouseEnter={() => setHovered('cost')}
+                    onMouseLeave={() => setHovered(null)}
+                  >
+                    <DollarSign size={40} className="text-green-600 mb-3" />
+                    <h3 className="text-xl font-bold text-green-800">Cost Leadership</h3>
+                    <p className="text-green-700 text-sm font-medium">(成本领先 - **广义市场**)</p>
+                    {hovered === 'cost' && getDetails(strategies.find(s => s.id === 'cost'))}
+                  </div>
+
+                  {/* Differentiation (Top Right) */}
+                  <div 
+                    className={`p-6 bg-purple-50 border-2 border-purple-200 rounded-xl hover:shadow-lg transition cursor-pointer flex flex-col items-center justify-center text-center ${hovered === 'diff' ? 'scale-105 z-20 shadow-2xl' : ''}`}
+                    onMouseEnter={() => setHovered('diff')}
+                    onMouseLeave={() => setHovered(null)}
+                  >
+                    <Star size={40} className="text-purple-600 mb-3" />
+                    <h3 className="text-xl font-bold text-purple-800">Differentiation</h3>
+                    <p className="text-purple-700 text-sm font-medium">(差异化 - **广义市场**)</p>
+                    {hovered === 'diff' && getDetails(strategies.find(s => s.id === 'diff'))}
+                  </div>
+
+                  {/* Cost Focus (Bottom Left) */}
+                  <div 
+                    className={`p-6 bg-orange-50 border-2 border-orange-200 rounded-xl hover:shadow-lg transition cursor-pointer flex flex-col items-center justify-center text-center ${hovered === 'focus_cost' ? 'scale-105 z-20 shadow-2xl' : ''}`}
+                    onMouseEnter={() => setHovered('focus_cost')}
+                    onMouseLeave={() => setHovered(null)}
+                  >
+                    <Search size={40} className="text-orange-600 mb-3" />
+                    <h3 className="text-xl font-bold text-orange-800">Cost Focus</h3>
+                    <p className="text-orange-700 text-sm font-medium">(集中成本 - **细分市场**)</p>
+                    {hovered === 'focus_cost' && getDetails(strategies.find(s => s.id === 'focus_cost'))}
+                  </div>
+
+                  {/* Differentiation Focus (Bottom Right) */}
+                  <div 
+                    className={`p-6 bg-red-50 border-2 border-red-200 rounded-xl hover:shadow-lg transition cursor-pointer flex flex-col items-center justify-center text-center ${hovered === 'focus_diff' ? 'scale-105 z-20 shadow-2xl' : ''}`}
+                    onMouseEnter={() => setHovered('focus_diff')}
+                    onMouseLeave={() => setHovered(null)}
+                  >
+                    <Target className="text-red-600" size={40} />
+                    <h3 className="text-xl font-bold text-red-800">Differentiation Focus</h3>
+                    <p className="text-red-700 text-sm font-medium">(集中差异化 - **细分市场**)</p>
+                    {hovered === 'focus_diff' && getDetails(strategies.find(s => s.id === 'focus_diff'))}
+                  </div>
+
+                  {/* Stuck in the Middle Overlay */}
+                  <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-32 h-32 bg-gray-800 text-white rounded-full flex items-center justify-center text-center p-2 shadow-2xl z-30 border-4 border-red-500 animate-pulse">
+                    <div>
+                      <AlertTriangle className="mx-auto mb-1 text-red-400" size={20} />
+                      <span className="text-xs font-bold uppercase">Stuck in the Middle</span>
+                      <div className="text-[10px] text-gray-300">夹在中间<br/>(缺乏战略匹配)</div>
+                    </div>
+                  </div>
+
+                </div>
+              </div>
+              <div className="mt-6 bg-red-50 border-l-4 border-red-500 p-4">
+                <h4 className="font-bold text-red-800 flex items-center"><AlertTriangle className="mr-2" size={18}/> Stuck in the Middle (夹在中间)</h4>
+                <p className="text-sm text-red-700 mt-1">
+                  试图同时追求最低成本和最高差异化的企业，最终往往两头不着岸，缺乏**战略匹配 (Strategic Fit)**。
+                </p>
+              </div>
+            </div>
+          );
+        };
+
+        // 4. Resource Based View (RBV) Visualizer
+        const RBVVisualizer = () => {
+          return (
+            <div className="p-6 md:p-10 max-w-5xl mx-auto">
+              <h2 className="text-2xl font-bold mb-6">Resource-Based View (RBV) (资源基础观)</h2>
+              
+              <div className="flex flex-col md:flex-row gap-4 items-stretch justify-center mb-12">
+                {/* Step 1: Resources */}
+                <div className="flex-1 bg-blue-50 border border-blue-200 rounded-lg p-5 flex flex-col relative">
+                  <div className="bg-blue-600 text-white text-xs font-bold px-2 py-1 absolute -top-3 left-4 rounded">INPUTS (输入)</div>
+                  <h3 className="text-lg font-bold text-blue-800 mb-2 flex items-center">
+                    <Layers className="mr-2" size={18} /> Resources (资源)
+                  </h3>
+                  <p className="text-xs text-blue-600 mb-4 font-mono">"Nouns" (名词) - What we HAVE</p>
+                  <div className="space-y-2 flex-grow">
+                    <div className="bg-white p-2 rounded shadow-sm text-sm border-l-4 border-blue-300">
+                      <strong>Tangible (有形):</strong><br/> Factories, Cash, Land
+                    </div>
+                    <div className="bg-white p-2 rounded shadow-sm text-sm border-l-4 border-blue-300">
+                      <strong>Intangible (无形):</strong><br/> Brand, Patents, Reputation
+                    </div>
+                  </div>
+                  <ArrowRight className="text-blue-300 absolute -right-3 top-1/2 transform -translate-y-1/2 hidden md:block" size={24} />
+                </div>
+
+                {/* Step 2: Capabilities */}
+                <div className="flex-1 bg-indigo-50 border border-indigo-200 rounded-lg p-5 flex flex-col relative">
+                   <div className="bg-indigo-600 text-white text-xs font-bold px-2 py-1 absolute -top-3 left-4 rounded">ACTION (行动)</div>
+                  <h3 className="text-lg font-bold text-indigo-800 mb-2 flex items-center">
+                    <Activity className="mr-2" size={18} /> Capabilities (能力)
+                  </h3>
+                  <p className="text-xs text-indigo-600 mb-4 font-mono">"Verbs" (动词) - What we DO</p>
+                  <div className="bg-white p-3 rounded shadow-sm text-sm border-l-4 border-indigo-300 flex-grow">
+                    Integration of resources. Skills at coordinating.
+                    <br/><br/>
+                    <em>Example:</em> Supply Chain Management, Marketing execution.
+                  </div>
+                  <ArrowRight className="text-indigo-300 absolute -right-3 top-1/2 transform -translate-y-1/2 hidden md:block" size={24} />
+                </div>
+
+                {/* Step 3: Core Competencies */}
+                <div className="flex-1 bg-purple-50 border border-purple-200 rounded-lg p-5 flex flex-col relative shadow-lg transform scale-105 z-10">
+                   <div className="bg-purple-600 text-white text-xs font-bold px-2 py-1 absolute -top-3 left-4 rounded">STRATEGIC STRENGTH</div>
+                  <h3 className="text-lg font-bold text-purple-800 mb-2 flex items-center">
+                    <Star className="mr-2" size={18} /> Core Competencies<br/>(核心竞争力)
+                  </h3>
+                  <p className="text-xs text-purple-600 mb-4">Unique Strengths</p>
+                  <div className="bg-white p-3 rounded shadow-sm text-sm border-l-4 border-purple-500 flex-grow">
+                    The unique combination of resources and capabilities that distinguishes a firm in the marketplace.
+                  </div>
+                  <ArrowRight className="text-purple-300 absolute -right-3 top-1/2 transform -translate-y-1/2 hidden md:block" size={24} />
+                </div>
+
+                {/* Step 4: Competitive Advantage */}
+                <div className="flex-1 bg-green-50 border border-green-200 rounded-lg p-5 flex flex-col">
+                   <div className="bg-green-600 text-white text-xs font-bold px-2 py-1 absolute -top-3 left-4 rounded">RESULT (结果)</div>
+                  <h3 className="text-lg font-bold text-green-800 mb-2 flex items-center">
+                    <TrendingUp className="mr-2" size={18} /> Sustainable Advantage<br/>(竞争优势)
+                  </h3>
+                  <div className="bg-white p-3 rounded shadow-sm text-sm border-l-4 border-green-500 flex-grow">
+                    Superior value creation.
+                    <br/>
+                    Above-average returns.
+                  </div>
+                </div>
+              </div>
+            </div>
+          );
+        };
+
+        // 5. VRIN Framework Tool
+        const VRINChecker = () => {
+          const [steps, setSteps] = useState([false, false, false, false]);
+
+          const handleToggle = (index) => {
+            const newSteps = [...steps];
+            // Can only check if previous is checked (logic flow)
+            if (index === 0 || newSteps[index - 1]) {
+                newSteps[index] = !newSteps[index];
+                // If unchecking, uncheck all subsequent
+                if (!newSteps[index]) {
+                    for(let i=index+1; i<4; i++) newSteps[i] = false;
+                }
+                setSteps(newSteps);
+            }
+          };
+
+          const getResult = () => {
+            if (!steps[0]) return { text: "Competitive Disadvantage (竞争劣势)", color: "text-red-500" };
+            if (!steps[1]) return { text: "Competitive Parity (竞争平手)", color: "text-gray-500" };
+            if (!steps[2]) return { text: "Temporary Competitive Advantage (暂时优势)", color: "text-orange-500" };
+            return { text: "Sustainable Competitive Advantage (可持续竞争优势)", color: "text-green-600 font-bold" };
+          };
+
+          const criteria = [
+            { title: "Valuable (有价值吗?)", desc: "Does it exploit opportunities or neutralize threats?" },
+            { title: "Rare (稀缺吗?)", desc: "Do few other firms possess it?" },
+            { title: "Inimitable (难以模仿吗?)", desc: "Is it costly for others to copy? (Path dependency, causal ambiguity)" },
+            { title: "Non-substitutable (不可替代吗?)", desc: "Are there no strategic equivalents?" },
+          ];
+
+          const result = getResult();
+
+          return (
+            <div className="p-6 md:p-10 max-w-4xl mx-auto">
+              <h2 className="text-2xl font-bold mb-4">VRIN Framework Checklist (VRIN模型检查表)</h2>
+              <p className="text-gray-600 mb-8">Test a resource to see what kind of advantage it provides. (测试资源以确定其提供的优势类型)</p>
+
+              <div className="space-y-4">
+                {criteria.map((c, idx) => (
+                  <div 
+                    key={idx} 
+                    onClick={() => handleToggle(idx)}
+                    className={`p-4 rounded-lg border-2 flex items-center cursor-pointer transition-all ${steps[idx] ? 'bg-blue-50 border-blue-500' : 'bg-white border-gray-200 hover:border-blue-300'}`}
+                  >
+                    <div className={`w-8 h-8 rounded-full flex items-center justify-center mr-4 ${steps[idx] ? 'bg-blue-500 text-white' : 'bg-gray-200 text-gray-500'}`}>
+                      {idx + 1}
+                    </div>
+                    <div className="flex-grow">
+                      <h3 className="font-bold text-lg">{c.title}</h3>
+                      <p className="text-sm text-gray-500">{c.desc}</p>
+                    </div>
+                    <div>
+                      {steps[idx] ? <CheckCircle className="text-blue-500" size={24} /> : <div className="w-6 h-6 rounded-full border-2 border-gray-300"></div>}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="mt-8 p-6 bg-slate-100 rounded-xl text-center border border-slate-300">
+                <h3 className="text-sm uppercase tracking-widest text-gray-500 mb-2">Analysis Result (分析结果)</h3>
+                <p className={`text-2xl ${result.color}`}>{result.text}</p>
+              </div>
+              
+              <div className="mt-4 text-xs text-gray-400">
+                * Based on Barney (1991) framework presented in Class 3 slides.
+              </div>
+            </div>
+          );
+        };
+
+        // 6. Updated Value Chain Component with Activity Breakdown
+        const ValueChain = () => {
+
+            const supportDetails = [
+              { 
+                title: "Firm Infrastructure (企业基础设施)", 
+                desc: "Includes general administration, accounting, finance, legal, and governmental affairs. These activities support the entire chain, not individual primary activities." 
+              },
+              { 
+                title: "Human Resource Management (人力资源管理)", 
+                desc: "Activities involved in recruiting, hiring, training, development, and compensation for all employees across the firm." 
+              },
+              { 
+                title: "Technology Development (技术开发)", 
+                desc: "Activities related to product research and development (R&D), process equipment design, and the knowledge required to support the value chain's operations." 
+              },
+              { 
+                title: "Procurement (采购)", 
+                desc: "The function of purchasing inputs used throughout the firm's value chain, such as raw materials, supplies, and other consumables or fixed assets." 
+              },
+            ];
+
+            const primaryDetails = [
+              { 
+                title: "Inbound Logistics (进货物流)", 
+                desc: "Activities associated with receiving, storing, and disseminating inputs to the product (e.g., materials handling, warehousing, inventory control, and return to suppliers)." 
+              },
+              { 
+                title: "Operations (生产运营)", 
+                desc: "Activities involved in transforming inputs into the final product form (e.g., machining, assembly, testing, packaging, and equipment maintenance)." 
+              },
+              { 
+                title: "Outbound Logistics (出货物流)", 
+                desc: "Activities associated with collecting, storing, and physically distributing the product to buyers (e.g., finished goods warehousing, order processing, and delivery vehicle operation)." 
+              },
+              { 
+                title: "Marketing & Sales (市场营销)", 
+                desc: "Activities related to inducing buyers to purchase the product and providing the means for them to do so (e.g., advertising, promotion, sales force management, and pricing)." 
+              },
+              { 
+                title: "Service (售后服务)", 
+                desc: "Activities involved in providing service to enhance or maintain the product's value (e.g., installation, repair, training, and supplying spare parts)." 
+              },
+            ];
+
+
+            const DetailCard = ({ title, desc, icon, color }) => (
+                <div className={`p-4 rounded-xl shadow-md border-t-4 border-${color}-500 bg-white`}>
+                    <h4 className={`font-bold text-lg flex items-center text-${color}-700`}>
+                        {icon} <span className="ml-2">{title}</span>
+                    </h4>
+                    <p className="mt-2 text-sm text-gray-700">{desc}</p>
+                </div>
+            );
+
+            return (
+                <div className="p-6 md:p-10 max-w-6xl mx-auto overflow-x-auto">
+                    <h2 className="text-2xl font-bold mb-4 flex items-center text-slate-800">
+                        <Activity className="mr-2 text-blue-600" size={24} /> The Value Chain (价值链)
+                    </h2>
+                    <p className="text-gray-600 mb-8">
+                        企业通过一系列活动创造价值。战略优势源于**活动间的差异化**或**成本优化**。
+                        (Competitive Advantage stems from performing activities differently or at a lower cost.)
+                    </p>
+
+                    {/* --- I. The Chain Diagram --- */}
+                    <div className="min-w-[800px] relative mb-12 border-4 border-slate-200 rounded-xl shadow-lg bg-white">
+                        
+                        {/* Support Activities (Top half) */}
+                        <div className="w-full flex">
+                            <div className="w-4/5 flex flex-col space-y-1 py-4 px-2 bg-orange-50 border-b border-orange-300">
+                                <h4 className="font-bold text-orange-800 mb-2 text-center text-sm uppercase flex items-center justify-center"><Briefcase size={16} className="mr-1" /> Support Activities (支持活动)</h4>
+                                <div className="flex space-x-1">
+                                    <div className="flex-1 h-10 bg-orange-100 border border-orange-300 flex items-center justify-center text-xs text-orange-800 font-semibold rounded-sm shadow-sm">Firm Infrastructure (企业基础设施)</div>
+                                    <div className="flex-1 h-10 bg-orange-100 border border-orange-300 flex items-center justify-center text-xs text-orange-800 font-semibold rounded-sm shadow-sm">HRM (人力资源管理)</div>
+                                    <div className="flex-1 h-10 bg-orange-100 border border-orange-300 flex items-center justify-center text-xs text-orange-800 font-semibold rounded-sm shadow-sm">Technology Development (技术开发)</div>
+                                    <div className="flex-1 h-10 bg-orange-100 border border-orange-300 flex items-center justify-center text-xs text-orange-800 font-semibold rounded-sm shadow-sm">Procurement (采购)</div>
+                                </div>
+                            </div>
+                             {/* Margin Arrow Head - Top */}
+                            <div className="w-1/5 relative bg-green-500 clip-path-arrow-top" style={{ clipPath: 'polygon(0% 0%, 75% 0%, 100% 50%, 75% 100%, 0% 100%)' }}>
+                                <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 text-white font-bold text-lg text-center">
+                                    MARGIN<br/>(利润)
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Primary Activities (Bottom Columns) */}
+                        <div className="w-full flex">
+                            <div className="flex w-4/5 h-32 space-x-1 p-2 bg-blue-50">
+                                <div className="flex-1 bg-blue-100 border border-blue-300 p-2 text-center text-xs text-blue-900 font-bold flex items-center justify-center rounded-lg hover:shadow-md transition">Inbound Logistics<br/>(进货物流)</div>
+                                <div className="flex-1 bg-blue-100 border border-blue-300 p-2 text-center text-xs text-blue-900 font-bold flex items-center justify-center rounded-lg hover:shadow-md transition">Operations<br/>(生产运营)</div>
+                                <div className="flex-1 bg-blue-100 border border-blue-300 p-2 text-center text-xs text-blue-900 font-bold flex items-center justify-center rounded-lg hover:shadow-md transition">Outbound Logistics<br/>(出货物流)</div>
+                                <div className="flex-1 bg-blue-100 border border-blue-300 p-2 text-center text-xs text-blue-900 font-bold flex items-center justify-center rounded-lg hover:shadow-md transition">Marketing & Sales<br/>(市场营销)</div>
+                                <div className="flex-1 bg-blue-100 border border-blue-300 p-2 text-center text-xs text-blue-900 font-bold flex items-center justify-center rounded-lg hover:shadow-md transition">Service<br/>(售后服务)</div>
+                            </div>
+                            {/* Margin Arrow Head - Bottom (Aligning visually) */}
+                            <div className="w-1/5 relative bg-green-500 opacity-0"></div> 
+                        </div>
+
+                         <div className="absolute bottom-2 left-1/2 transform -translate-x-1/2 text-sm font-bold text-gray-500 bg-white px-2 rounded-full border border-gray-300 shadow-inner">
+                            Primary Activities (基本活动)
+                        </div>
+                    </div>
+
+                    {/* --- II. Detailed Activity Breakdown (活动细分) --- */}
+                    <h3 className="text-xl font-bold text-slate-700 mb-4 flex items-center"><List className="mr-2 text-green-600" size={20} /> Activity Breakdown (活动细分)</h3>
+                    <p className="text-gray-600 mb-6">
+                        这是对每个主要和支持活动及其具体内容的详细说明。
+                    </p>
+
+                    {/* Support Activities Details */}
+                    <div className="mb-8">
+                        <h4 className="font-extrabold text-xl text-orange-800 mb-3 border-b-2 border-orange-200 pb-1">支持活动 (Support Activities)</h4>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            {supportDetails.map((item, index) => (
+                                <DetailCard 
+                                    key={index}
+                                    title={item.title} 
+                                    desc={item.desc}
+                                    icon={<Briefcase size={16} />}
+                                    color="orange"
+                                />
+                            ))}
+                        </div>
+                    </div>
+
+                    {/* Primary Activities Details */}
+                    <div className="mb-12">
+                        <h4 className="font-extrabold text-xl text-blue-800 mb-3 border-b-2 border-blue-200 pb-1">基本活动 (Primary Activities)</h4>
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                            {primaryDetails.map((item, index) => (
+                                <DetailCard 
+                                    key={index}
+                                    title={item.title} 
+                                    desc={item.desc}
+                                    icon={<Zap size={16} />}
+                                    color="blue"
+                                />
+                            ))}
+                        </div>
+                    </div>
+
+
+                    {/* --- III. Strategic Linkages & Analysis Steps --- */}
+                    <h3 className="text-xl font-bold text-slate-700 mb-4 flex items-center"><Link className="mr-2 text-purple-600" size={20} /> Value Chain Analysis Steps (战略分析步骤)</h3>
+                    <p className="text-gray-600 mb-8">
+                        通过系统化的五个步骤，将价值链与竞争战略有效结合 (参考课件 Page 24)。
+                    </p>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        
+                        {/* Step 1 & 2 */}
+                        <div className="bg-white p-5 rounded-xl shadow-md border-t-4 border-blue-500">
+                            <h4 className="font-bold text-lg flex items-center text-blue-700"><Zap size={18} className="mr-2" /> Step 1 & 2: 分解与识别 (R&C)</h4>
+                            <ul className="list-none space-y-2 mt-3 text-sm text-gray-700">
+                                <li><span className="font-semibold">Step 1: Disaggregate Activities:</span> 将公司分解为独立的活动（如上图）。</li>
+                                <li><span className="font-semibold">Step 2: Identify R&C:</span> 明确与每个活动相关的**资源 (Resources)** 和**能力 (Capabilities)**。</li>
+                            </ul>
+                        </div>
+
+                        {/* Step 3 & 5 */}
+                         <div className="bg-white p-5 rounded-xl shadow-md border-t-4 border-orange-500">
+                            <h4 className="font-bold text-lg flex items-center text-orange-700"><TrendingUp size={18} className="mr-2" /> Step 3 & 5: 贡献评估与变革</h4>
+                            <ul className="list-none space-y-2 mt-3 text-sm text-gray-700">
+                                <li><span className="font-semibold">Step 3: Assess Contribution:</span> 评估 R&C 对实现**成本领先**或**差异化**战略的贡献程度。</li>
+                                <li><span className="font-semibold">Step 5: Determine Changes:</span> 确定需要在哪些活动上进行增量或革命性变革，以巩固优势。</li>
+                            </ul>
+                        </div>
+
+                        {/* Step 4: Linkages Focus */}
+                        <div className="bg-white p-5 rounded-xl shadow-md border-t-4 border-purple-500">
+                            <h4 className="font-bold text-lg flex items-center text-purple-700"><Link size={18} className="mr-2" /> Step 4: Assess Linkages (活动间联系)</h4>
+                            <p className="mt-3 text-sm text-gray-700">
+                                竞争优势的关键往往隐藏在**活动间的连接**中。一个活动的执行方式（甚至成本）会影响到下一个活动。
+                            </p>
+                            <p className="text-xs font-mono bg-purple-100 p-2 mt-2 rounded border border-purple-300">
+                                **战略匹配 (Strategic Fit):** 确保所有活动相互支持，共同服务于既定的**成本**或**差异化**战略。
+                            </p>
+                        </div>
+                    </div>
+
+                    {/* --- IV. Linkage Example --- */}
+                    <div className="mt-10 p-6 bg-slate-100 rounded-xl border-l-4 border-purple-600 shadow-inner">
+                        <h4 className="font-bold text-xl text-purple-800 mb-3 flex items-center"><Link size={20} className="mr-2"/> 重点解析：活动间的联系 (Linkages)</h4>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <p className="font-semibold text-gray-700 mb-1">案例 1: 成本领先的 Linkage</p>
+                                <ul className="list-disc list-inside text-sm text-gray-600 space-y-1">
+                                    <li>**投资高成本的 Technology Development (支持活动)**</li>
+                                    <li>$\to$ 自动化流程，减少人工干预</li>
+                                    <li>$\to$ 显著降低 **Operations (生产运营)** 的直接人工成本和废品率。</li>
+                                    <li>**结果：** 虽然研发投入高，但总体成本优势更大。</li>
+                                </ul>
+                            </div>
+                            <div>
+                                <p className="font-semibold text-gray-700 mb-1">案例 2: 差异化优势的 Linkage</p>
+                                <ul className="list-disc list-inside text-sm text-gray-600 space-y-1">
+                                    <li>**高成本的 Procurement (采购)** 优质稀有原材料。</li>
+                                    <li>$\to$ 高品质原材料提升了最终产品的独特价值。</li>
+                                    <li>$\to$ 支撑 **Marketing & Sales (市场营销)** 宣称的高端品牌定位和高售价。</li>
+                                    <li>**结果：** 各环节的活动共同创造了客户愿意支付的差异化溢价。</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <style jsx="true">{`
+                        .clip-path-arrow-top {
+                            clip-path: polygon(0% 0%, 75% 0%, 100% 50%, 75% 100%, 0% 100%);
+                        }
+                    `}</style>
+                </div>
+            )
+        }
+
+        // 7. Main App Shell
+        const App = () => {
+          const [activeTab, setActiveTab] = useState('value_chain'); // Set initial view to Value Chain for review
+          const [sidebarOpen, setSidebarOpen] = useState(false);
+
+          const renderContent = () => {
+            switch (activeTab) {
+              case 'overview': return <Overview setActiveTab={setActiveTab} />;
+              case 'generic_strategies': return <GenericStrategies />;
+              case 'rbv': return <RBVVisualizer />;
+              case 'vrin': return <VRINChecker />;
+              case 'value_chain': return <ValueChain />;
+              default: return <Overview setActiveTab={setActiveTab} />;
+            }
+          };
+
+          return (
+            <div className="flex h-screen bg-white text-slate-800 font-sans overflow-hidden">
+              {/* Mobile Header */}
+              <div className="md:hidden fixed top-0 w-full bg-slate-900 text-white p-4 z-40 flex justify-between items-center">
+                 <span className="font-bold">Strategy Master</span>
+                 <button onClick={() => setSidebarOpen(true)}><Menu/></button>
+              </div>
+
+              <Sidebar activeTab={activeTab} setActiveTab={setActiveTab} isOpen={sidebarOpen} setIsOpen={setSidebarOpen} />
+              
+              <main className="flex-1 overflow-y-auto bg-gray-50 pt-16 md:pt-0">
+                {renderContent()}
+              </main>
+            </div>
+          );
+        };
+
+        const container = document.getElementById('root');
+        const root = ReactDOM.createRoot(container);
+        root.render(<App />);
+    </script>
+</body>
+</html>
